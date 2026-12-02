@@ -1,0 +1,11 @@
+# Never commit data, outputs or labels.
+data/
+outputs/
+*.parquet
+*.csv
+*.xlsx
+*.json
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/

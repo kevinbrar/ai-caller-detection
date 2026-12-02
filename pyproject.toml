@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-caller-detection"
+version = "0.1.0"
+description = "Minimal rig for detecting AI callers from call-center transcripts and turn timing"
+requires-python = ">=3.9"
+dependencies = [
+    "pandas",
+    "numpy",
+    "scipy",
+    "scikit-learn>=1.3",
+    "matplotlib",
+    "pyarrow",
+    "spacy>=3.7",
+    "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["acd"]
+py-modules = ["run_suite"]
