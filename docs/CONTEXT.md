@@ -140,5 +140,5 @@ precision.
 
 ## Parked
 
-Audio, synthetic data, the hard tier, active probing, drift monitoring, test calls to
+Audio (listening to one confirmed AI call, the synthetic voice was obvious; this is the fallback if text and timing fall short), synthetic data, the hard tier, active probing, drift monitoring, test calls to
 calibrate the transcriber, production engineering.
