@@ -214,12 +214,3 @@ median turns to decision.
 - The confirmed AI set is biased toward calls that were easy to notice.
 - `flagged_random` in the label batch stays empty until a model flags calls outside the
   top-ranked set.
-
-## 7. If text and timing do not pan out
-
-Audio is the fallback and is expected to be strong: listening to a confirmed AI call, the
-synthetic voice is obvious to a human ear. It is parked only because audio is harder to
-get and there is no audio model in place yet. If Step 3 shows weak separation, say so
-plainly and recommend the audio path (`docs/RESEARCH.md`, anti-spoofing section) instead
-of piling complexity onto weak text features. While labeling, note any call where audio
-would have settled it.
