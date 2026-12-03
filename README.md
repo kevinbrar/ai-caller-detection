@@ -69,7 +69,8 @@ Pitch numbers in `metrics.json`: `false_alarm_rate` (human calls flagged), `catc
 | `acd/eda.py`, `acd/evaluate.py` | Separation table, metrics, plots |
 | `acd/fake_data.py` | Dummy data for smoke tests |
 | `run_suite.py` | One driver that runs everything |
-| `docs/` | Full project context, approaches and how to read them, research and tool choices, what to extend later |
+| `docs/APPROACHES.md` | Every approach: hypothesis, theory, tool, limits, how to read results, extensions, LLM-assisted data gathering |
+| `docs/` | Also: full project context, research and tool choices, short extension list |
 | `prompts/` | Prompts for schema mapping, LLM pre-screen, labelers, findings |
 
 ## Rules

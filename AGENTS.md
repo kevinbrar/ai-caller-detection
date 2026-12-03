@@ -28,9 +28,14 @@ Two tasks:
 The goal right now is a **feasibility demo in about two weeks**, covering AI callers that
 declare themselves or are not trying to hide. Stealthy callers are out of scope.
 
+**Read `docs/APPROACHES.md` before Step 3.** It is the reference for every approach in
+this rig: hypothesis, theory, tool, limitations, how to read a positive or negative
+result, when to extend or drop it, and how an LLM or other ML technique can speed up data
+gathering for it. Use it to judge results and to choose what to build next.
+
 More background, only if you need it: `docs/CONTEXT.md` (full reasoning and decisions),
-`docs/APPROACHES.md` (per approach: hypothesis, how to read the result, when to extend or
-drop it), `docs/RESEARCH.md` (links, theory, why each tool was chosen), `docs/EXTENSIONS.md` (what to try after signal).
+`docs/RESEARCH.md` (links, theory, why each tool was chosen), `docs/EXTENSIONS.md` (short
+list of what to try after signal).
 
 ## 2. Rules
 
@@ -183,6 +188,8 @@ features to keep, drop or fix.
 - Run without labels over a large slice of the archive; take the top of
   `mining_ranked_calls.csv`. Adjust `mine.rank_calls` to weight the features that
   separated in Step 3 and drop those that did not.
+- The "Flywheel" parts of `docs/APPROACHES.md` describe how to use cheap and expensive
+  LLMs and clustering to find positives faster; section 11 has the overall cascade.
 - Pre-screen the top few thousand with `prompts/02_llm_prescreen.md` through the bulk
   endpoint. Use the verdicts to order what labelers see; never as final labels.
 - Give labelers `label_batch.csv` and `prompts/03_labeler_guide.md`. They must not see
