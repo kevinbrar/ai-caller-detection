@@ -13,7 +13,7 @@ def separation_table(cf, labels):
     With few positives read this as direction, not effect size."""
     y = labels.reindex(cf.index).dropna()
     rows = []
-    for col in cf.columns.drop(["declared", "n_caller_turns"], errors="ignore"):
+    for col in cf.columns.drop(["declared", "proxy_cue", "n_caller_turns"], errors="ignore"):
         x = cf.loc[y.index, col].astype(float)
         ok = x.notna()
         a, h = x[ok & (y == 1)], x[ok & (y == 0)]

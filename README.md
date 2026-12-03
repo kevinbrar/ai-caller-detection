@@ -62,14 +62,14 @@ Pitch numbers in `metrics.json`: `false_alarm_rate` (human calls flagged), `catc
 |---|---|
 | `acd/columns.py` | The only file that knows real column names |
 | `acd/phrases.py` | Path 1: self-declaration phrases, and masking them |
-| `acd/features.py` | Timing and tagger-level style features, running statistics |
+| `acd/features.py` | Timing, disfluency, register, syntax and vocabulary features; running statistics |
 | `acd/mine.py` | Task 1: label-free ranking and label-batch sampling |
 | `acd/aggregate.py` | Decayed, capped evidence accumulator and decision rule |
 | `acd/model.py` | Task 2: per-turn model + accumulator, and prefix model |
 | `acd/eda.py`, `acd/evaluate.py` | Separation table, metrics, plots |
 | `acd/fake_data.py` | Dummy data for smoke tests |
 | `run_suite.py` | One driver that runs everything |
-| `docs/` | Full project context, research links, what to extend later |
+| `docs/` | Full project context, approaches and how to read them, research and tool choices, what to extend later |
 | `prompts/` | Prompts for schema mapping, LLM pre-screen, labelers, findings |
 
 ## Rules

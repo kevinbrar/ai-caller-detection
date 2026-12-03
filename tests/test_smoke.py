@@ -25,6 +25,13 @@ def test_declaration_detect_and_mask():
     assert phrases.declares(said) and phrases.declares("i'm a bot")
     assert not phrases.declares("are you a robot or a real person")
     assert not phrases.declares(phrases.mask(said))
+    for s in ["im a virtual assistant", "this is a i assistant calling for mr smith", "i am not a real person",
+              "you are speaking with an automated voice agent"]:
+        assert phrases.declares(s), s
+    for s in ["i'm calling on behalf of my mother", "is this a i mean is this right", "i think this is a mistake",
+              "i am not a robot", "i'm not an automated system", "you're a robot", "the last guy was talking to me like a robot"]:
+        assert not phrases.declares(s), s
+    assert phrases.proxy_cues("i'm calling on behalf of my mother")
 
 
 def test_timing_features():
@@ -38,13 +45,17 @@ def test_timing_features():
 
 
 def test_style_features_point_the_hypothesised_way():
-    h = features.style_features(features.nlp()("um yeah i i was calling about my my bill and"))
-    a = features.style_features(features.nlp()("I would like to request a review of the charges that were applied this month."))
-    assert set(h) == set(features.TURN_FEATURES[3:])
-    assert h["filler_rate"] > a["filler_rate"] and h["repeat_rate"] > a["repeat_rate"]
-    assert h["dangling_end"] == 1 and a["dangling_end"] == 0
-    assert a["dep_depth"] > h["dep_depth"] and a["fragment"] == 0
-    assert features.style_features(features.nlp()(""))["n_tokens"] == 0
+    f = lambda s: features.style_features(features.nlp()(s))
+    h = f("um yeah i i was calling about my my bill and")
+    a = f("I would like to request a review of the charges that were applied this month.")
+    assert set(features.TURN_FEATURES) - set(features.TIMING) - {"mattr"} <= set(h)
+    assert h["filled_pause_rate"] > 0 == a["filled_pause_rate"] and h["restart_rate"] > 0 == a["restart_rate"]
+    assert h["dangling_end"] == 1 and a["dangling_end"] == 0 and a["fragment"] == 0
+    assert a["dep_distance"] > h["dep_distance"] and a["b_PASS"] > 0 and h["b_FPP1"] > a["b_FPP1"]
+    m = f("well i mean it was like forty bucks and i don't you know get it")
+    assert m["edit_term_rate"] > 0 and round(m["discourse_marker_rate"] * m["n_tokens"]) == 2   # "like" mid-clause not counted
+    assert m["b_CONT"] > 0 and f("yeah okay")["response_only"] == 1
+    assert a["style_seq"].startswith("<s> i would VB to") and f("")["n_tokens"] == 0
 
 
 def test_accumulate_decay_and_cap():
@@ -71,7 +82,7 @@ def test_models_and_metrics():
     tf = features.turn_features(turns)
     cf = features.call_features(tf)
     assert len(mine.rank_calls(cf)) == 50
-    for fn in (model.per_turn_trace, model.prefix_trace):
+    for fn in (model.per_turn_trace, model.prefix_trace, model.ngram_trace):
         m = evaluate.metrics(evaluate.decisions(fn(tf, labels)), prevalence=0.01)
         assert m["catch_rate"] > 0.8 and m["false_alarm_rate"] < 0.2
     assert model.fit_final(tf, labels).predict_proba(tf[features.TURN_FEATURES].to_numpy(float)).shape[1] == 2
@@ -80,6 +91,7 @@ def test_models_and_metrics():
 def test_driver_demo(tmp_path):
     subprocess.run([sys.executable, "run_suite.py", "--demo", "--out", str(tmp_path)], check=True)
     for f in ["eda_separation.csv", "eda_top_features.png", "metrics.json", "label_batch.csv",
-              "mining_ranked_calls.csv", "traces_per_turn.png", "traces_prefix.png"]:
+              "mining_ranked_calls.csv", "traces_per_turn.png", "traces_prefix.png", "traces_ngram.png",
+              "ngram_top_weights.csv"]:
         assert (tmp_path / f).exists()
     subprocess.run([sys.executable, "run_suite.py", "--demo", "--keep-declarations", "--out", str(tmp_path / "k")], check=True)

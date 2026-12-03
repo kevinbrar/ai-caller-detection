@@ -41,7 +41,8 @@ def main():
     # 2. Mining: label-free ranking of every call
     ranked = mine.rank_calls(cf)
     ranked.to_csv(out / "mining_ranked_calls.csv")
-    print(f"mining: {int(ranked['declared'].sum())} calls with a declaration phrase")
+    print(f"mining: {int(ranked['declared'].sum())} calls with a declaration phrase, "
+          f"{int(ranked['proxy_cue'].sum())} with proxy wording")
 
     score, flagged = ranked["declared"] * 10 + ranked["hypothesis_score"], None
     if labels is not None:
@@ -53,13 +54,15 @@ def main():
 
         # 4. Turn-level classifiers, out-of-fold, with the pitch numbers
         results = {}
-        for name, fn in [("per_turn", model.per_turn_trace), ("prefix", model.prefix_trace)]:
+        for name, fn in [("ngram", model.ngram_trace), ("per_turn", model.per_turn_trace),
+                         ("prefix", model.prefix_trace)]:
             trace = fn(tf, labels)
             trace.to_parquet(out / f"trace_{name}.parquet")
             dec = evaluate.decisions(trace)
             dec.to_csv(out / f"decisions_{name}.csv", index=False)
             results[name] = evaluate.metrics(dec, a.prevalence)
             evaluate.plot_traces(trace, out / f"traces_{name}.png")
+        model.top_ngrams(tf, labels).to_csv(out / "ngram_top_weights.csv", index=False)
         (out / "metrics.json").write_text(json.dumps(results, indent=2, default=float))
         print(pd.DataFrame(results).round(3).to_string())
         flagged = dec.set_index("call_id")["decision"] == "ai"

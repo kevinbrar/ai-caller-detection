@@ -1,7 +1,8 @@
 """Task 1: rank unlabeled calls for review. No labels needed.
 
 Three label-free signals per call:
-- declared: a declaration phrase matched (path 1).
+- declared: a declaration phrase matched (path 1). proxy_cue: weaker "on behalf of"
+  wording, which humans also use; a hint, not a declaration.
 - hypothesis_score: average percentile rank of each feature in its hypothesised AI
   direction (features.SIGN). Pure first principles.
 - oddness: isolation forest on call features. Finds unusual calls, which is not the
@@ -22,9 +23,9 @@ def rank_calls(cf, min_turns=3):
         if s:
             parts.append(cf[f"{f}_mean"].rank(pct=True) if s > 0 else 1 - cf[f"{f}_mean"].rank(pct=True))
         parts.append(1 - cf[f"{f}_std"].rank(pct=True))   # sameness: low spread looks AI
-    out = pd.DataFrame({"declared": cf["declared"],
+    out = pd.DataFrame({"declared": cf["declared"], "proxy_cue": cf["proxy_cue"],
                         "hypothesis_score": pd.concat(parts, axis=1).mean(axis=1)})
-    X = cf.drop(columns=["declared"]).astype(float)
+    X = cf.drop(columns=["declared", "proxy_cue"]).astype(float)
     X = X.fillna(X.median()).fillna(0)
     out["oddness"] = -IsolationForest(n_estimators=200, random_state=0).fit(X).score_samples(X)
     return out.sort_values(["declared", "hypothesis_score"], ascending=False)

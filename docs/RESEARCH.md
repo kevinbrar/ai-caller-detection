@@ -67,3 +67,30 @@ features (LFCC, CQCC) into a small network, CPU friendly. Current: raw-waveform 
 (RawNet2, AASIST) or a pretrained speech encoder with a small head. Metric: equal error
 rate. Weak on unseen synthesis engines and on narrowband compressed phone audio. Prosody
 and rhythm features overlap with our timing features.
+
+## Tool choices for the features
+
+Each feature family uses an established tool or scheme. All install with pip, no admin
+rights. Compared on robustness, extensibility and ease of use; timings measured on CPU.
+
+| Area | Compared | Chosen | Why |
+|---|---|---|---|
+| Speech-versus-writing style | biberplus, LFTK (200+ generic features), pystylometry | **biberplus** | Implements Biber (1988), the standard feature set for separating spoken from written language. About 4 ms per turn. We use the Dimension 1 features; the other ~70 tags are one line away in `features.biber_counts` |
+| Disfluency | deep-disfluency (Python 2.7), joint disfluency parser and disfluency-constituency-parser (need a BERT checkpoint), lexicon | **Switchboard annotation scheme as a lexicon** | Standard taxonomy (filled pause, editing term, discourse marker, restart) with one rate each. The neural taggers are the upgrade path if lexicon rates show signal |
+| Syntax | TextDescriptives, LFTK, TAASSC (not on pip), hand-rolled | **TextDescriptives** | Maintained; dependency distance in one pipeline step. More of its components (readability, POS proportions, coherence) can be switched on by name |
+| Vocabulary variety | lexical-diversity, lexicalrichness | **lexical-diversity, MATTR** | Plain type-token ratio falls with length; MATTR is stable from about 50 words, so it runs over the caller's words so far. lexicalrichness raises on short text |
+| Function words | NLTK, scikit-learn and spaCy stop lists; POS tags | **Closed-class POS tags for rates; spaCy's 326-word list to decide which words stay as words in `style_seq`** | Tags need no list. scikit-learn documents problems with its own list; NLTK's needs a separate download |
+| Openers, endings, phrasing | Hand list; learned n-grams | **Learned: n-grams over function words + POS tags with turn-boundary markers, logistic regression** | Replaces a guessed opener list with what the data shows; readable weights |
+| Declaration phrases | Regex, fuzzy matching, spaCy Matcher | **spaCy Matcher** | Patterns are lists of word slots, so variants combine and extend easily |
+| Tagger and parser | spaCy, Stanza, UDPipe | **spaCy `en_core_web_sm`** | Roughly 10x faster on CPU by spaCy's published benchmarks; biberplus and TextDescriptives run on it. Trained on written text, so treat parse features on transcripts with care |
+
+References
+- biberplus: https://github.com/davidjurgens/biberplus
+- Biber, D. (1988). Variation across Speech and Writing. Cambridge University Press.
+- Switchboard disfluency stylebook (Meteer et al. 1995): https://staff.fnwi.uva.nl/r.fernandezrovira/teaching/DM-materials/DFL-book.pdf
+- TextDescriptives: https://hlasse.github.io/TextDescriptives/
+- lexical-diversity: https://github.com/kristopherkyle/lexical_diversity
+- lexicalrichness: https://lexicalrichness.readthedocs.io/en/stable/
+- LFTK: https://github.com/brucewlee/lftk
+- Stylometric n-grams separating human and LLM text: https://arxiv.org/html/2405.14057
+- Disfluency parser (upgrade path): https://github.com/pariajm/joint-disfluency-detector-and-parser

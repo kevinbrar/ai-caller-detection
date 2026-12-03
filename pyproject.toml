@@ -15,6 +15,9 @@ dependencies = [
     "matplotlib",
     "pyarrow",
     "spacy>=3.7",
+    "biberplus>=0.4",           # Biber (1988) register features
+    "textdescriptives>=2.8",    # dependency distance
+    "lexical-diversity>=0.1.1", # MATTR
     "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
 ]
 

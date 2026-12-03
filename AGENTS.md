@@ -29,7 +29,8 @@ The goal right now is a **feasibility demo in about two weeks**, covering AI cal
 declare themselves or are not trying to hide. Stealthy callers are out of scope.
 
 More background, only if you need it: `docs/CONTEXT.md` (full reasoning and decisions),
-`docs/RESEARCH.md` (links and theory), `docs/EXTENSIONS.md` (what to try after signal).
+`docs/APPROACHES.md` (per approach: hypothesis, how to read the result, when to extend or
+drop it), `docs/RESEARCH.md` (links, theory, why each tool was chosen), `docs/EXTENSIONS.md` (what to try after signal).
 
 ## 2. Rules
 
@@ -66,11 +67,12 @@ More background, only if you need it: `docs/CONTEXT.md` (full reasoning and deci
 | Path | What it does |
 |---|---|
 | `acd/columns.py` | The only file that knows real column names. Edit first. |
-| `acd/phrases.py` | Regex for callers declaring they are AI; masks those phrases |
-| `acd/features.py` | Per-caller-turn timing and style features (spaCy POS + parse); running mean and spread per call |
+| `acd/features.py` | Per-caller-turn features: timing, disfluency, register (biberplus), syntax, vocabulary; running mean and spread per call |
+| `acd/lexicons.py` | Disfluency word lists by Switchboard category. Add the transcriber's spellings here |
+| `acd/phrases.py` | Declaration patterns (spaCy token matcher): strong = says it is AI, weak = proxy wording |
 | `acd/mine.py` | Label-free ranking of calls; builds the labeling batch |
 | `acd/aggregate.py` | `score_t = decay * score_{t-1} + clip(evidence_t)`; decision rule |
-| `acd/model.py` | Two models: per-turn + accumulator, and prefix (running stats). Out-of-fold by call |
+| `acd/model.py` | Three models: per-turn trees + accumulator, prefix (running stats), learned n-grams + accumulator. Out-of-fold by call |
 | `acd/eda.py`, `acd/evaluate.py` | Separation table, pitch metrics, plots |
 | `acd/fake_data.py` | Dummy data. Results on it mean nothing beyond "the code runs" |
 | `run_suite.py` | Runs everything and writes an output folder |
@@ -84,12 +86,15 @@ Features, with the hypothesised AI direction (in `features.SIGN`):
 | `overlap` | Caller starts before agent ends | Rare |
 | `words_per_sec` | Speaking rate | Steadier |
 | `n_tokens` | Turn length | Longer |
-| `filler_rate`, `repeat_rate` | "um", "you know", repeated words | Lower |
+| `filled_pause_rate`, `edit_term_rate`, `discourse_marker_rate` | "um" / "I mean", "sorry" / "you know", turn-initial "well" (Switchboard categories) | Lower |
+| `restart_rate` | Immediate repeats of 1-3 words ("i i", "it was it was") | Lower |
+| `response_only` | Turn is only "yeah", "okay", "mhm" ... | Lower |
 | `fragment`, `dangling_end` | No finite verb; ends on "the", "to", "and" | Lower |
-| `pron_ratio` | Pronouns / (pronouns + nouns) | Lower |
-| `cconj_rate`, `subord_rate` | "and/but/so" chaining vs subordinate clauses | Less chaining, more subordination |
-| `dep_depth`, `content_density`, `mean_word_len` | Parse depth, content-word share, word length | Higher |
-| `formal_opener` | Starts with "certainly", "thank you", ... | Higher |
+| `subord_rate`, `cconj_rate`, `dep_distance` | Subordinate clauses; "and/but" chaining; mean distance between a word and its head | More subordination, less chaining, longer distance |
+| `function_word_rate`, `pron_ratio` | Closed-class word share; pronouns / (pronouns + nouns) | Lower |
+| `mattr` | Vocabulary variety over the caller's words so far (moving-average type-token ratio, window 50; empty until 50 words) | Unknown; sign is a guess |
+| `b_PRIV`, `b_CONT`, `b_THATD`, `b_FPP1`, `b_HDG`, ... (23) | Biber's "involved" features: private verbs, contractions, that-deletion, first person, hedges ... per word | Lower |
+| `b_NN`, `b_PIN`, `b_JJ`, `b_NOMZ`, `b_PASS`, `mean_word_len` | Biber's "informational" features: nouns, prepositions, adjectives, nominalisations, passives | Higher |
 | `*_std` | Spread of each feature across the call's turns | Lower (sameness) |
 
 Outputs of a run:
@@ -97,10 +102,11 @@ Outputs of a run:
 | File | Meaning |
 |---|---|
 | `turn_features.parquet`, `call_features.parquet` | Features per caller turn, per call |
-| `mining_ranked_calls.csv` | Every call ranked: `declared`, `hypothesis_score`, `oddness` |
+| `mining_ranked_calls.csv` | Every call ranked: `declared`, `proxy_cue`, `hypothesis_score`, `oddness` |
+| `ngram_top_weights.csv` | Word and tag sequences the n-gram model weights most toward AI and toward human; `<s>`/`</s>` mark turn start and end |
 | `label_batch.csv` | Calls for labelers: ~65% top-ranked, ~20% random among model-flagged, ~15% uniform random |
 | `eda_separation.csv`, `eda_top_features.png` | Per feature: medians, AUC, p-value (needs labels) |
-| `trace_*.parquet`, `traces_*.png` | Score after each caller turn, for both models |
+| `trace_*.parquet`, `traces_*.png` | Score after each caller turn, for each model |
 | `decisions_*.csv`, `metrics.json` | Per-call decision; `false_alarm_rate`, `catch_rate`, `flag_precision`, `undecided_share`, `median_turns_to_flag_ai` |
 
 ## 5. Work order
@@ -147,7 +153,7 @@ frequent, strip or normalise them in `features.turn_features` before parsing.
 
 ### Step 2. Seed positives
 
-- Run the declaration regex over as much of the archive as is practical. Read a sample of
+- Run the declaration patterns (`phrases.declares`, `phrases.proxy_cues`) over as much of the archive as is practical. Read a sample of
   hits and misses; add real phrasings to `acd/phrases.py` and remove patterns that fire on
   humans. Count hits.
 - Build `data/labels.csv` with columns `call_id,label` (1 = AI, 0 = human) from the user's
@@ -162,7 +168,8 @@ python run_suite.py --turns data/eda.parquet --labels data/labels.csv --out outp
 python run_suite.py --turns data/eda.parquet --labels data/labels.csv --out outputs/eda_unmasked --keep-declarations
 ```
 
-Read `eda_separation.csv` and the plot. Answer: which features separate, in which
+Read `eda_separation.csv`, the plot and `ngram_top_weights.csv` (are the top sequences
+style, or call topic?). Judge each approach with `docs/APPROACHES.md`. Answer: which features separate, in which
 direction, timing first? Does separation survive masking? Is anything just tracking turn
 length (compare against `n_tokens`; if so, regress it out or bin by length)? Do
 declared-AI calls with the declaration masked still look different from humans? That last
@@ -185,7 +192,7 @@ features to keep, drop or fix.
 
 ### Step 5. Model
 
-Rerun Step 3's first command as labels grow. Compare `per_turn` and `prefix` in
+Rerun Step 3's first command as labels grow. Compare `ngram`, `per_turn` and `prefix` in
 `metrics.json` and the trace plots. Tune `decay`, `cap`, `upper`, `lower`, `min_turns` only
 against out-of-fold or held-out calls. All current values are placeholders.
 
@@ -210,6 +217,9 @@ median turns to decision.
   caller rows, split turns or missing agent rows break this.
 - spaCy's parser is trained on written text; expect noise on unpunctuated transcripts.
 - Style features are simple rates, not length-controlled.
+- Disfluency lists and declaration patterns were written without seeing the transcriber's
+  spellings. If human calls show near-zero filler rates, the transcriber strips them.
+- `mattr` is empty until a caller has spoken 50 words.
 - The comparison set is "random calls", not verified humans.
 - The confirmed AI set is biased toward calls that were easy to notice.
 - `flagged_random` in the label batch stays empty until a model flags calls outside the
